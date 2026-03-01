@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICU Admission Risk Calculator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:30px 15px}
+.box{background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-width:700px;width:100%;overflow:hidden}
+.hd{background:linear-gradient(135deg,#2c3e50,#3498db);color:#fff;padding:30px;text-align:center}
+.hd h1{font-size:1.5em;margin-bottom:8px}
+.hd p{font-size:.9em;opacity:.85}
+.fm{padding:30px}
+.input-group{margin-bottom:20px;border-bottom:1px solid #f0f0f0;padding-bottom:15px}
+.input-group:last-child{border-bottom:none}
+.input-group label{display:block;font-weight:600;color:#2c3e50;margin-bottom:8px;font-size:.95em}
+select,input[type="number"]{width:100%;padding:10px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:1em;background:#fafafa}
+select:focus,input[type="number"]:focus{outline:none;border-color:#3498db;background:#fff}
+.range-container{display:flex;align-items:center;gap:12px}
+.range-container input[type="range"]{flex:1;height:6px;-webkit-appearance:none;background:#ddd;border-radius:3px;outline:none}
+.range-container input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#3498db;cursor:pointer}
+.range-container input[type="number"]{width:90px;flex-shrink:0;text-align:center}
+.range-labels{display:block;text-align:right;font-size:.8em;color:#999;margin-top:4px}
+.rs{background:linear-gradient(135deg,#f8f9fa,#e9ecef);padding:30px;text-align:center;border-top:3px solid #3498db}
+.rs .tt{font-size:1.1em;color:#555;margin-bottom:15px}
+.sc{font-size:3.5em;font-weight:800;margin:10px 0;transition:color .5s}
+.bar{width:100%;height:14px;background:linear-gradient(to right,#27ae60,#f1c40f,#e67e22,#e74c3c);border-radius:7px;margin:20px 0 10px;position:relative}
+.ind{position:absolute;top:-8px;width:4px;height:30px;background:#2c3e50;border-radius:2px;transition:left .5s ease}
+.lb{display:flex;justify-content:space-between;font-size:.75em;color:#888;margin-top:5px}
+.rlv{display:inline-block;padding:8px 24px;border-radius:25px;color:#fff;font-weight:700;font-size:1.1em;margin-top:15px;text-transform:uppercase}
+.low{background:linear-gradient(135deg,#27ae60,#2ecc71)}
+.hi{background:linear-gradient(135deg,#e74c3c,#c0392b)}
+.li{margin-top:15px;font-size:.85em;color:#888}
+.ft{padding:20px 30px;text-align:center;font-size:.8em;color:#aaa;border-top:1px solid #eee}
+.btn{display:inline-block;margin-top:15px;padding:10px 30px;background:#3498db;color:#fff;border:none;border-radius:25px;cursor:pointer;font-size:.95em}
+.btn:hover{background:#2980b9}
+.fms{padding:15px 30px;background:#f8f9fa;border-top:1px solid #eee}
+.fmt{cursor:pointer;color:#3498db;font-size:.9em;font-weight:600}
+.fmc{display:none;margin-top:10px;padding:15px;background:#2c3e50;color:#ecf0f1;border-radius:8px;font-family:monospace;font-size:.82em;line-height:1.6;overflow-x:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="hd">
+    <h1>ICU Admission Risk Calculator</h1>
+    <p>Postoperative ICU Admission Risk Prediction for Gastrointestinal Cancer Surgery</p>
+  </div>
+  <div class="fm">
+        <div class="input-group">
+          <label>AST</label>
+          <div class="range-container">
+            <input type="range" id="AST_R" min="4.9" max="666.8" value="19.7" step="1" oninput="document.getElementById('AST').value=this.value;doCalc()">
+            <input type="number" id="AST" min="4.9" max="666.8" value="19.7" step="1" oninput="document.getElementById('AST_R').value=this.value;doCalc()">
+          </div>
+          <span class="range-labels">4.9 - 666.8</span>
+        </div>
+        <div class="input-group">
+          <label>FEV1.FVC..best</label>
+          <div class="range-container">
+            <input type="range" id="FEV1.FVC..best_R" min="0.9" max="123" value="78" step="1" oninput="document.getElementById('FEV1.FVC..best').value=this.value;doCalc()">
+            <input type="number" id="FEV1.FVC..best" min="0.9" max="123" value="78" step="1" oninput="document.getElementById('FEV1.FVC..best_R').value=this.value;doCalc()">
+          </div>
+          <span class="range-labels">0.9 - 123</span>
+        </div>
+        <div class="input-group">
+          <label>Operation_Time</label>
+          <div class="range-container">
+            <input type="range" id="Operation_Time_R" min="0" max="603" value="220" step="1" oninput="document.getElementById('Operation_Time').value=this.value;doCalc()">
+            <input type="number" id="Operation_Time" min="0" max="603" value="220" step="1" oninput="document.getElementById('Operation_Time_R').value=this.value;doCalc()">
+          </div>
+          <span class="range-labels">0 - 603</span>
+        </div>
+        <div class="input-group">
+          <label>NRS2002</label>
+          <select id="NRS2002" onchange="doCalc()">
+            <option value="<3" selected><3</option>
+            <option value=">=3">>=3</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>ACCI</label>
+          <select id="CCI" onchange="doCalc()">
+            <option value="<5" selected><5</option>
+            <option value=">=5">>=5</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Colloid_Volume</label>
+          <select id="Colloid_Volume" onchange="doCalc()">
+            <option value="<=800" selected><=800</option>
+            <option value=">800">>800</option>
+          </select>
+        </div>
+  </div>
+  <div class="rs">
+    <div class="tt">Predicted Probability of ICU Admission</div>
+    <div class="sc" id="riskScore">--</div>
+    <div class="bar"><div class="ind" id="riskInd" style="left:0%"></div></div>
+    <div class="lb"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+    <div id="riskLevel"></div>
+    <div class="li" id="logitInfo"></div>
+    <button class="btn" onclick="resetAll()">Reset All</button>
+  </div>
+  <div class="fms">
+    <span class="fmt" onclick="toggleF()">Show/Hide Model Formula</span>
+    <div class="fmc" id="fContent">Intercept = -2.182842
+  AST = 0.003870
+  FEV1.FVC..best = -0.036231
+  Operation_Time = 0.006583
+  NRS2002>=3 = 2.088454
+  CCI>=5 = 1.006289
+  Colloid_Volume>800 = 0.664700
+
+P(ICU) = 1 / (1 + exp(-logit))</div>
+  </div>
+  <div class="ft">
+    <p>This calculator is for research reference only.</p>
+    <p>Based on logistic regression model | Generated by R</p>
+  </div>
+</div>
+<script>
+function doCalc(){
+  var logit=-2.182842;
+  logit+=parseFloat(document.getElementById("AST").value)*0.003870;
+  logit+=parseFloat(document.getElementById("FEV1.FVC..best").value)*-0.036231;
+  logit+=parseFloat(document.getElementById("Operation_Time").value)*0.006583;
+  if(document.getElementById("NRS2002").value===">=3") logit+=2.088454;
+  if(document.getElementById("CCI").value===">=5") logit+=1.006289;
+  if(document.getElementById("Colloid_Volume").value===">800") logit+=0.664700;
+  var prob=1.0/(1.0+Math.exp(-logit));
+  var pct=(prob*100).toFixed(1);
+  document.getElementById("riskScore").textContent=pct+"%";
+  document.getElementById("riskInd").style.left=pct+"%";
+  document.getElementById("logitInfo").textContent="Logit = "+logit.toFixed(4);
+  var s=document.getElementById("riskScore");
+  var l=document.getElementById("riskLevel");
+  if(prob<0.179){
+    s.style.color="#27ae60";
+    l.innerHTML='<span class="rlv low">Low Risk</span>';
+  }else{
+    s.style.color="#e74c3c";
+    l.innerHTML='<span class="rlv hi">High Risk</span>';
+  }
+}
+function resetAll(){
+  document.querySelectorAll("select").forEach(function(e){e.selectedIndex=0;});
+  document.querySelectorAll("input[type=number]").forEach(function(e){e.value=e.defaultValue;});
+  document.querySelectorAll("input[type=range]").forEach(function(e){e.value=e.defaultValue;});
+  doCalc();
+}
+function toggleF(){
+  var e=document.getElementById("fContent");
+  e.style.display=(e.style.display==="none"||e.style.display==="")?"block":"none";
+}
+window.onload=doCalc;
+</script>
+</body>
+</html>
